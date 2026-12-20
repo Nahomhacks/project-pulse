@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "project-pulse"
+version = "1.0.0"
+description = "A private, local-first rescue and momentum cockpit for Git workspaces."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Project Pulse contributors" }]
+dependencies = []
+
+[project.scripts]
+project-pulse = "project_pulse.cli:main"
+
+[tool.setuptools]
+packages = ["project_pulse"]
+
+[tool.setuptools.package-data]
+project_pulse = ["web/*.html", "web/assets/*.css", "web/assets/*.js"]

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Project Pulse is a private, read-only rescue and momentum cockpit for local Git workspaces."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Project Pulse — Local Git rescue cockpit</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <script type="module" src="/assets/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Skip to workspace</a>
+
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Project Pulse home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>
+          <strong>PROJECT</strong>
+          <strong>PULSE</strong>
+        </span>
+      </a>
+
+      <div class="scan-scope" title="Only this local directory is scanned">
+        <span class="scope-led" aria-hidden="true"></span>
+        <span class="scope-copy">
+          <small>READ-ONLY SCAN ROOT</small>
+          <strong id="scan-root">Connecting…</strong>
+        </span>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="Use dark theme">
+          <span class="theme-icon" aria-hidden="true">◐</span>
+        </button>
+        <div class="export-menu">
+          <button
+            class="button button-quiet"
+            id="export-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="export-menu"
+            aria-haspopup="true"
+          >
+            Export <span aria-hidden="true">⌄</span>
+          </button>
+          <div class="menu" id="export-menu" hidden>
+            <button type="button" data-export="json">
+              <span>JSON visible set</span><small>Filtered scan evidence</small>
+            </button>
+          </div>
+        </div>
+        <button class="button button-primary" id="refresh-button" type="button">
+          <span class="refresh-icon" aria-hidden="true">↻</span>
+          Rescan
+        </button>
+      </div>
+    </header>
+
+    <main id="workspace" tabindex="-1">
+      <section class="overview" aria-labelledby="overview-title">
+        <div class="overview-copy">
+          <div class="eyebrow"><span>WORKSPACE BRIEF</span><time id="scan-time">Waiting for scan</time></div>
+          <h1 id="overview-title">Finding your project safety gaps…</h1>
+          <p id="overview-note">
+            Project Pulse reads local Git evidence and ranks the smallest moves that make your work recoverable.
+          </p>
+        </div>
+
+        <div class="coverage-card" id="coverage-card" aria-label="Backup coverage">
+          <div class="coverage-ring" id="coverage-ring" style="--coverage: 0deg">
+            <div><strong id="coverage-value">—</strong><small>local cover</small></div>
+          </div>
+          <div class="coverage-copy">
+            <span class="metric-label">BACKUP EVIDENCE</span>
+            <strong id="coverage-label">Measuring</strong>
+            <p>Local coverage requires committed history, a configured upstream, and no dirty, ahead, local-only, or stashed work; remote availability is not contacted.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="scan-warnings" id="scan-warnings" aria-labelledby="scan-warnings-title" hidden>
+        <div class="warning-heading">
+          <div>
+            <span class="warning-symbol" aria-hidden="true">!</span>
+            <div>
+              <h2 id="scan-warnings-title">Scan warnings</h2>
+              <p id="scan-warnings-impact">Coverage remains conservative whenever a project cannot be verified.</p>
+            </div>
+          </div>
+          <span class="status-chip status-high" id="scan-warning-count">—</span>
+        </div>
+        <details id="scan-warning-details">
+          <summary>Review warning details</summary>
+          <ul id="scan-warning-list"></ul>
+        </details>
+      </section>
+
+      <section class="metric-strip" aria-label="Workspace summary">
+        <button class="metric metric-critical" type="button" data-metric-filter="rescue">
+          <span class="metric-top"><small>NEED RESCUE</small><i aria-hidden="true">01</i></span>
+          <strong id="metric-rescue">—</strong>
+          <span>without a first checkpoint</span>
+        </button>
+        <button class="metric" type="button" data-metric-filter="dirty">
+          <span class="metric-top"><small>OPEN WORK</small><i aria-hidden="true">02</i></span>
+          <strong id="metric-dirty">—</strong>
+          <span>projects with changes</span>
+        </button>
+        <button class="metric" type="button" data-metric-filter="remote">
+          <span class="metric-top"><small>WITH REMOTE</small><i aria-hidden="true">03</i></span>
+          <strong id="metric-remote">—</strong>
+          <span id="metric-remote-note">configured destinations</span>
+        </button>
+        <div class="metric metric-payload">
+          <span class="metric-top"><small>EXPOSED PAYLOAD</small><i aria-hidden="true">04</i></span>
+          <strong id="metric-payload">—</strong>
+          <span>visible untracked data</span>
+        </div>
+      </section>
+
+      <section class="cockpit" aria-label="Project rescue cockpit">
+        <div class="queue-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="section-index">01</span>
+              <div>
+                <h2>Rescue queue</h2>
+                <p id="queue-count">Ranked by recoverability risk</p>
+              </div>
+            </div>
+            <div class="view-switch" aria-label="List density">
+              <button class="active" type="button" data-density="comfortable" aria-pressed="true" aria-label="Comfortable list density" title="Comfortable view">☷</button>
+              <button type="button" data-density="compact" aria-pressed="false" aria-label="Compact list density" title="Compact view">≡</button>
+            </div>
+          </div>
+
+          <div class="queue-tools">
+            <label class="search-field">
+              <span aria-hidden="true">⌕</span>
+              <span class="sr-only">Search projects</span>
+              <input id="search-input" type="search" placeholder="Find a project or path" autocomplete="off" />
+              <kbd>/</kbd>
+            </label>
+            <div class="filter-row" role="group" aria-label="Filter projects">
+              <button class="active" type="button" data-filter="all" aria-pressed="true">All</button>
+              <button type="button" data-filter="rescue" aria-pressed="false">Rescue</button>
+              <button type="button" data-filter="dirty" aria-pressed="false">Open work</button>
+              <button type="button" data-filter="remote" aria-pressed="false">Remote</button>
+            </div>
+            <label class="sort-field">
+              <span>Sort</span>
+              <select id="sort-select">
+                <option value="risk">Highest attention</option>
+                <option value="changes">Most changed paths</option>
+                <option value="name">Project name</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="queue-loading" class="queue-loading" aria-hidden="true">
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+          </div>
+
+          <div id="repo-list" class="repo-list"></div>
+
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-symbol" aria-hidden="true">⌁</div>
+            <h3 id="empty-title">No projects match this view</h3>
+            <p id="empty-description">Clear the search or choose another filter. The scan boundary is shown at the top.</p>
+            <button class="button button-quiet" id="clear-filters" type="button">Clear filters</button>
+          </div>
+
+          <div id="error-state" class="error-state" hidden>
+            <span class="status-chip status-rescue">SCAN INTERRUPTED</span>
+            <h3>The workspace could not be read</h3>
+            <p id="error-message">Project Pulse could not reach its local scanner.</p>
+            <button class="button button-primary" id="retry-button" type="button">Try again</button>
+          </div>
+        </div>
+
+        <aside class="detail-panel" id="detail-panel" aria-label="Project details">
+          <div id="detail-placeholder" class="detail-placeholder">
+            <span class="detail-grid" aria-hidden="true"></span>
+            <div>
+              <span class="section-index">02</span>
+              <h2>Select a project</h2>
+              <p>Its evidence, pressure points, and safest next move will appear here.</p>
+            </div>
+          </div>
+
+          <div id="detail-content" hidden>
+            <div class="detail-header">
+              <div>
+                <div class="detail-kicker">
+                  <span id="detail-status" class="status-chip">—</span>
+                  <span id="detail-position">PRIORITY —</span>
+                </div>
+                <h2 id="detail-title" tabindex="-1">Project</h2>
+                <button class="path-copy" id="path-copy" type="button" aria-label="Copy selected project path" title="Copy project path">
+                  <span id="detail-path">—</span><b aria-hidden="true">⧉</b>
+                </button>
+              </div>
+              <div class="score-dial" id="score-dial" style="--score: 0deg" aria-label="Attention score">
+                <div><strong id="detail-score">—</strong><small>/100</small></div>
+              </div>
+            </div>
+
+            <div class="evidence-grid" aria-label="Repository evidence">
+              <div><small>BRANCH</small><strong id="detail-branch">—</strong></div>
+              <div><small>COMMITS</small><strong id="detail-commits">—</strong></div>
+              <div><small>CHANGES</small><strong id="detail-changes">—</strong></div>
+              <div><small>REMOTE</small><strong id="detail-remote">—</strong></div>
+            </div>
+
+            <section class="next-move" aria-labelledby="next-title">
+              <div class="move-number" aria-hidden="true">NEXT<br />MOVE</div>
+              <div>
+                <h3 id="next-title">—</h3>
+                <p id="next-description">—</p>
+              </div>
+            </section>
+
+            <section id="commands-section" class="commands-section" aria-labelledby="commands-title">
+              <div class="subheading">
+                <div><span aria-hidden="true">›_</span><h3 id="commands-title">Review-first sequence</h3></div>
+                <button type="button" id="copy-plan">Copy plan</button>
+              </div>
+              <ol id="command-list" class="command-list"></ol>
+              <p class="caution" id="command-caution" hidden></p>
+            </section>
+
+            <section class="factor-section" aria-labelledby="factor-title">
+              <div class="subheading">
+                <div>
+                  <button
+                    class="optional-toggle"
+                    id="optional-toggle"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="optional-commands-panel"
+                    aria-label="Show optional remote commands"
+                    title="Show optional remote commands"
+                  >＋</button>
+                  <h3 id="factor-title">Why this rank</h3>
+                </div>
+                <small>EXPLAINED SCORE</small>
+              </div>
+              <div class="optional-commands" id="optional-commands-panel" hidden>
+                <div>
+                  <strong id="optional-title">Optional remote step</strong>
+                  <p id="optional-description">Review and customize these commands before running them.</p>
+                </div>
+                <p class="caution" id="optional-caution" hidden></p>
+                <ol id="optional-command-list" class="command-list"></ol>
+                <button class="button button-quiet" type="button" id="copy-optional-plan">Copy optional commands</button>
+              </div>
+              <div id="factor-list" class="factor-list"></div>
+            </section>
+
+            <section class="inventory-section" aria-labelledby="inventory-title">
+              <div class="subheading">
+                <div><span aria-hidden="true">◫</span><h3 id="inventory-title">Project inventory</h3></div>
+                <small id="inventory-size">—</small>
+              </div>
+              <div class="signal-row" id="signal-row"></div>
+              <div class="language-row" id="language-row"></div>
+              <details id="changed-details">
+                <summary><span>Visible working set</span><b id="changed-count">—</b></summary>
+                <ul id="changed-list"></ul>
+                <div class="changed-pagination" id="changed-pagination" aria-label="Changed path pages" hidden>
+                  <button type="button" id="changed-previous">Previous 100</button>
+                  <span id="changed-page-status">—</span>
+                  <button type="button" id="changed-next">Next 100</button>
+                </div>
+              </details>
+            </section>
+          </div>
+        </aside>
+      </section>
+
+      <footer class="safety-footer">
+        <div><span class="shield" aria-hidden="true">◇</span><strong>Local by design.</strong> Git inspection is read-only; no file is staged, committed, fetched, or pushed.</div>
+        <div id="scan-duration">—</div>
+      </footer>
+    </main>
+
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <div class="sr-only" id="live-status" aria-live="polite"></div>
+  </body>
+</html>

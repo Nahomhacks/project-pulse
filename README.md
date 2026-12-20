@@ -245,4 +245,3 @@ The integration tests create temporary repositories and exercise unborn and orph
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
