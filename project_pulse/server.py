@@ -128,6 +128,7 @@ class PulseRequestHandler(BaseHTTPRequestHandler):
         status: HTTPStatus = HTTPStatus.OK,
         api: bool = False,
         disposition: str | None = None,
+        extra_headers: dict[str, str] | None = None,
         include_body: bool = True,
     ) -> None:
         self.send_response(status)
@@ -135,18 +136,29 @@ class PulseRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(payload)))
         if disposition:
             self.send_header("Content-Disposition", disposition)
+        if extra_headers:
+            for key, value in extra_headers.items():
+                self.send_header(key, value)
         self._security_headers(api=api)
         self.end_headers()
         if include_body:
             self.wfile.write(payload)
 
-    def _json_error(self, status: HTTPStatus, message: str, *, include_body: bool = True) -> None:
+    def _json_error(
+        self,
+        status: HTTPStatus,
+        message: str,
+        *,
+        extra_headers: dict[str, str] | None = None,
+        include_body: bool = True,
+    ) -> None:
         payload = json.dumps({"error": message, "status": int(status)}).encode("utf-8")
         self._send_bytes(
             payload,
             content_type="application/json; charset=utf-8",
             status=status,
             api=True,
+            extra_headers=extra_headers,
             include_body=include_body,
         )
 
@@ -306,9 +318,32 @@ class PulseRequestHandler(BaseHTTPRequestHandler):
     def do_HEAD(self) -> None:  # noqa: N802 - stdlib handler API
         self._dispatch(include_body=False)
 
+    def _drain_small_request_body(self, limit: int = 4096) -> None:
+        """Read a small unread body before closing so Windows does not send TCP RST."""
+
+        raw_length = self.headers.get("Content-Length")
+        if not raw_length:
+            return
+        try:
+            length = int(raw_length)
+        except ValueError:
+            return
+        if 0 < length <= limit:
+            try:
+                # A client may promise a body and never send it.
+                self.connection.settimeout(1)
+                self.rfile.read(length)
+            except OSError:
+                return
+
     def _reject_method(self) -> None:
+        self._drain_small_request_body()
         self.close_connection = True
-        self._json_error(HTTPStatus.METHOD_NOT_ALLOWED, "This read-only server accepts GET requests only.")
+        self._json_error(
+            HTTPStatus.METHOD_NOT_ALLOWED,
+            "This read-only server accepts GET and HEAD requests only.",
+            extra_headers={"Allow": "GET, HEAD", "Connection": "close"},
+        )
 
     def do_POST(self) -> None:  # noqa: N802 - stdlib handler API
         self._reject_method()
